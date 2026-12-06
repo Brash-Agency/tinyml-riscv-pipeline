@@ -1,0 +1,25 @@
+{
+  "simulator": "Renode litex_vexriscv (VexRiscv rv32im), instruction-accurate",
+  "images": 100,
+  "top1_acc": 0.89,
+  "bitexact_vs_desktop": 0.99,
+  "max_logit_diff_lsb": 1,
+  "avg_instructions_per_inference": 128589410,
+  "avg_mcycle_per_inference": 128589410,
+  "est_latency_ms_at_100MHz_ipc1": 1285.8941,
+  "arena_used_bytes": 56588,
+  "model_bytes": 96184,
+  "pred_agrees_with_desktop": 1.0,
+  "elf_text_bytes": 126576,
+  "elf_rodata_bytes": 419488,
+  "elf_bss_bytes": 180868,
+  "cycle_share_by_op": {
+    "CONV_2D": 0.961,
+    "ADD": 0.0307,
+    "MEAN": 0.0055,
+    "PAD": 0.0027,
+    "FULLY_CONNECTED": 0.0
+  },
+  "total_macs": 12501632,
+  "cycles_per_mac_overall": 10.285725015741944
+}

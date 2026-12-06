@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+data/
+firmware/build/
+third_party/
+
+# Generated: rebuild with scripts/run_all.ps1
+models/*.pt
+models/*.npz
+models/_saved_model/
+models/resnet8_fp32.tflite
+firmware/model/
+results/*smoke*
+results/renode_*.log
+
+# Kept on purpose: models/resnet8_int8.tflite (96 KB, the deployed artefact)

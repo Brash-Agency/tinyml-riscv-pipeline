@@ -1,0 +1,11 @@
+# Installed by scripts/setup.ps1. torch/torchvision come from the CPU wheel index there.
+numpy
+pyyaml
+matplotlib
+tqdm
+# INT8 post-training quantization + TFLite export (needs Smart App Control off on Windows)
+tensorflow
+onnx
+# Firmware build
+cmake
+ninja

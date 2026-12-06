@@ -1,0 +1,53 @@
+﻿ResNet-8: 77,946 params, 12.50 M MACs/inference
+epoch   1/40  loss 1.694  train 36.67%  test 39.64%  (66s)
+epoch   2/40  loss 1.257  train 54.52%  test 56.09%  (39s)
+epoch   3/40  loss 1.038  train 62.78%  test 51.68%  (27s)
+epoch   4/40  loss 0.940  train 66.66%  test 57.48%  (31s)
+epoch   5/40  loss 0.873  train 69.23%  test 59.65%  (36s)
+epoch   6/40  loss 0.811  train 71.41%  test 60.29%  (37s)
+epoch   7/40  loss 0.768  train 73.33%  test 56.86%  (45s)
+epoch   8/40  loss 0.724  train 74.90%  test 65.49%  (46s)
+epoch   9/40  loss 0.699  train 75.91%  test 67.41%  (49s)
+epoch  10/40  loss 0.678  train 76.49%  test 68.95%  (70s)
+epoch  11/40  loss 0.664  train 77.06%  test 65.65%  (68s)
+epoch  12/40  loss 0.645  train 77.71%  test 73.89%  (49s)
+epoch  13/40  loss 0.634  train 78.34%  test 69.34%  (44s)
+epoch  14/40  loss 0.628  train 78.16%  test 67.20%  (46s)
+epoch  15/40  loss 0.612  train 78.97%  test 68.03%  (109s)
+epoch  16/40  loss 0.608  train 79.04%  test 74.07%  (105s)
+epoch  17/40  loss 0.594  train 79.46%  test 74.79%  (49s)
+epoch  18/40  loss 0.586  train 79.94%  test 72.47%  (45s)
+epoch  19/40  loss 0.587  train 79.84%  test 68.86%  (45s)
+epoch  20/40  loss 0.572  train 80.33%  test 72.92%  (46s)
+epoch  21/40  loss 0.569  train 80.44%  test 74.13%  (45s)
+epoch  22/40  loss 0.558  train 80.74%  test 78.13%  (41s)
+epoch  23/40  loss 0.551  train 81.05%  test 74.77%  (47s)
+epoch  24/40  loss 0.542  train 81.56%  test 76.90%  (46s)
+epoch  25/40  loss 0.542  train 81.30%  test 77.13%  (41s)
+epoch  26/40  loss 0.527  train 82.06%  test 77.69%  (44s)
+epoch  27/40  loss 0.519  train 82.18%  test 75.91%  (45s)
+epoch  28/40  loss 0.511  train 82.36%  test 80.86%  (49s)
+epoch  29/40  loss 0.501  train 82.94%  test 78.81%  (48s)
+epoch  30/40  loss 0.486  train 83.35%  test 78.72%  (105s)
+epoch  31/40  loss 0.475  train 83.71%  test 80.74%  (44s)
+epoch  32/40  loss 0.460  train 84.14%  test 82.08%  (44s)
+epoch  33/40  loss 0.443  train 84.94%  test 82.75%  (45s)
+epoch  34/40  loss 0.429  train 85.45%  test 81.79%  (50s)
+epoch  35/40  loss 0.412  train 86.04%  test 84.22%  (44s)
+epoch  36/40  loss 0.390  train 86.83%  test 84.69%  (46s)
+epoch  37/40  loss 0.376  train 87.22%  test 85.16%  (56s)
+epoch  38/40  loss 0.365  train 87.49%  test 85.36%  (53s)
+epoch  39/40  loss 0.355  train 87.96%  test 85.58%  (41s)
+epoch  40/40  loss 0.349  train 88.22%  test 85.63%  (41s)
+{
+  "run": "resnet8_fp32",
+  "best_test_acc": 0.8563,
+  "final_test_acc": 0.8563,
+  "params": 77946,
+  "macs": 12501632,
+  "fp32_weight_bytes": 311784,
+  "epochs": 40,
+  "train_minutes": 33.81661512454351,
+  "device": "cpu",
+  "torch": "2.15.0+cpu"
+}

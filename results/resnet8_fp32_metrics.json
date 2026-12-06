@@ -1,0 +1,12 @@
+{
+  "run": "resnet8_fp32",
+  "best_test_acc": 0.8563,
+  "final_test_acc": 0.8563,
+  "params": 77946,
+  "macs": 12501632,
+  "fp32_weight_bytes": 311784,
+  "epochs": 40,
+  "train_minutes": 33.81661512454351,
+  "device": "cpu",
+  "torch": "2.15.0+cpu"
+}

@@ -1,0 +1,13 @@
+{
+  "keras_vs_torch_max_logit_diff": 8.106231689453125e-06,
+  "fp32_tflite_acc": 0.8563,
+  "int8_tflite_acc": 0.857,
+  "accuracy_drop_pp": -0.07000000000000339,
+  "fp32_tflite_bytes": 319616,
+  "int8_tflite_bytes": 96184,
+  "size_reduction_x": 3.322964318389753,
+  "input_scale": 0.003921568859368563,
+  "input_zero_point": -128,
+  "calibration_images": 1000,
+  "tensorflow": "2.22.0"
+}

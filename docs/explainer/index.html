@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TinyML RISC-V Explainer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning, calm and exact, for an engineer who is new to ML and firmware
+   IDEA a printed circuit board: green solder mask, copper traces, white silkscreen labels
+   PICTURE the six pipeline stages drawn as chips on one copper trace, an image token travels along it
+   COLOUR solder-mask green ground for the hero, white page below, copper for marks, coral for the one result
+   TYPE IBM Plex Sans (engineering lettering) + IBM Plex Mono for code only
+   LAYOUT hero band with title over the full-width board; below, each section is text beside its own drawing, stacked on phones */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1511);--ink:light-dark(#13201a,#e8eee9);--mute:light-dark(#4a5a52,#a9b8b0);--rule:light-dark(#dbe3de,#23352c);--panel:light-dark(#f3f7f4,#12211a);--cu:#d9963f;--cuink:light-dark(#94570f,#eaa95a);--hot:light-dark(#d9432f,#ff7a66);--pcb:#0f3d2e;--silk:#f3f0e4}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5vw,52px);font-weight:700}
+h2{font-size:clamp(26px,3.4vw,36px);font-weight:700;margin-bottom:14px}
+h3{font-size:19px;font-weight:600;margin:22px 0 8px}
+p{margin:0 0 12px;max-width:68ch}
+a{color:var(--cuink)}
+code,pre,.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+code{font-size:.92em;overflow-wrap:anywhere}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:var(--pcb);color:var(--silk);background-image:radial-gradient(rgba(243,240,228,.07) 1.2px,transparent 1.4px);background-size:22px 22px}
+.hero p{color:#dfe8e1;font-size:18px;max-width:62ch;margin-top:14px}
+.board{margin-top:22px;width:100%}
+.board svg{display:block;width:100%;height:auto}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:0;margin-top:18px;border-top:1px solid rgba(243,240,228,.25)}
+.figs div{padding:14px 16px 4px 0}
+.figs b{display:block;font-size:clamp(26px,3vw,34px);line-height:1.1;color:#fff;white-space:nowrap}
+.figs b.hot{color:#ff9a8a}
+.figs span{font-size:14px;color:#cfdcd3}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--rule);background:var(--bg)}
+nav.scroll a{flex:none;text-decoration:none;color:var(--ink);font-size:14px;padding:8px 12px;border-radius:20px;border:1px solid var(--rule)}
+nav.scroll a:hover,nav.scroll a:focus-visible{border-color:var(--cu);outline:none}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+section.band{border-bottom:1px solid var(--rule)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,4vw,56px);align-items:start}
+.two.even{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media(max-width:860px){.two,.two.even{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:18px}
+.cap{font-size:14px;color:var(--mute);margin-top:8px}
+.formula{font:600 18px/1.4 "IBM Plex Mono",monospace;background:var(--panel);border-left:3px solid var(--cu);padding:12px 16px;margin:10px 0 14px;overflow-x:auto}
+.scroll{overflow-x:auto}
+.dia{min-width:640px}
+.dia svg{display:block;width:100%;height:auto;color:var(--ink)}
+.sv-box{fill:var(--panel);stroke:var(--mute);stroke-width:1.2}
+.sv-cu{fill:color-mix(in srgb,var(--cu) 22%,var(--bg));stroke:var(--cu);stroke-width:2}
+.sv-hot{fill:none;stroke:var(--hot);stroke-width:1.6;stroke-dasharray:6 4}
+.sv-line{stroke:currentColor;stroke-width:1.3;fill:none}
+.sv-t{fill:currentColor;font:600 14px "IBM Plex Sans",sans-serif}
+.sv-s{fill:var(--mute);font:13px "IBM Plex Sans",sans-serif}
+.sv-m{fill:var(--mute);font:12.5px "IBM Plex Mono",monospace}
+.sv-cell{fill:color-mix(in srgb,var(--cu) 10%,var(--bg));stroke:var(--rule)}
+.fig{position:relative;min-height:300px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.rows{display:grid;gap:7px}
+.row{display:grid;grid-template-columns:minmax(7em,13em) minmax(0,1fr) 4.2em;gap:10px;align-items:center;font-size:14.5px}
+.row.w4{grid-template-columns:minmax(7em,15em) minmax(0,1fr) 4.2em 4.6em}
+.track{height:16px;background:color-mix(in srgb,var(--ink) 7%,transparent);border-radius:3px;overflow:hidden}
+.fill{height:100%;background:var(--cu);border-radius:3px}
+.fill.q{background:color-mix(in srgb,var(--mute) 55%,transparent)}
+.fill.hot{background:var(--hot)}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.head{font-size:13px;color:var(--mute)}
+.grid{display:inline-grid;gap:3px}
+.grid div{width:40px;height:40px;display:grid;place-items:center;border-radius:5px;background:var(--panel);border:1px solid var(--rule);font:600 15px "IBM Plex Mono",monospace;transition:background .15s}
+.grid div.on{background:color-mix(in srgb,var(--cu) 35%,var(--bg));border-color:var(--cu)}
+.grid div.now{background:var(--cu);color:#1a1205;border-color:var(--cu)}
+.conv{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
+.conv .lab{font-size:13px;color:var(--mute);margin-bottom:6px}
+@media(max-width:600px){.grid div{width:32px;height:32px;font-size:13px}}
+.eq{font:14px/1.6 "IBM Plex Mono",monospace;margin-top:14px;overflow-wrap:anywhere}
+.eq b{color:var(--cuink)}
+button{font:600 15px "IBM Plex Sans",sans-serif;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--cu);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{background:color-mix(in srgb,var(--cu) 15%,var(--bg))}
+button:focus-visible,input:focus-visible{outline:3px solid var(--cu);outline-offset:2px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+input[type=range]{width:100%;accent-color:var(--cu);height:44px}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;margin-top:6px}
+.read div{background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:10px 12px}
+.read b{display:block;font:600 22px "IBM Plex Mono",monospace;white-space:nowrap}
+.read span{font-size:13px;color:var(--mute)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-size:13.5px;color:var(--mute);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+pre{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:14px 16px;font-size:13.5px;line-height:1.65;margin:0}
+pre .c{color:var(--mute)}
+pre .k{color:var(--cuink);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}
+.chips div{border:2px solid var(--cu);border-radius:8px;padding:8px 12px;background:var(--panel)}
+.chips b{font:600 22px "IBM Plex Mono",monospace;display:block;color:var(--cuink)}
+.chips span{font-size:13px;color:var(--mute)}
+.chips div.off{border-style:dashed;border-color:var(--rule)}
+.chips div.off b{color:var(--mute)}
+ol.steps{list-style:none;padding:0;margin:0;counter-reset:s}
+ol.steps li{counter-increment:s;position:relative;padding:0 0 14px 46px;border-left:2px solid var(--cu);margin-left:15px}
+ol.steps li:last-child{border-left-color:transparent}
+ol.steps li::before{content:counter(s);position:absolute;left:-16px;top:-2px;width:30px;height:30px;border-radius:50%;background:var(--cu);color:#1a1205;font-weight:700;display:grid;place-items:center;font-size:14px}
+ol.steps b{display:block}
+.mem{display:flex;height:46px;border-radius:6px;overflow:hidden;border:1px solid var(--rule)}
+.mem div{height:100%;display:grid;place-items:center;font-size:12.5px;color:#1a1205;font-weight:600;overflow:hidden;white-space:nowrap}
+.legend{display:grid;gap:6px;margin-top:12px;font-size:14.5px}
+.legend div{display:grid;grid-template-columns:14px 5.5em minmax(0,1fr);gap:10px;align-items:baseline}
+.legend i{width:14px;height:14px;border-radius:3px;display:inline-block;transform:translateY(2px)}
+.tag{display:inline-block;font-size:12.5px;font-weight:600;padding:2px 9px;border-radius:12px;white-space:nowrap}
+.tag.ok{background:color-mix(in srgb,var(--cu) 25%,var(--bg));color:var(--ink)}
+.tag.next{border:1px solid var(--rule);color:var(--mute)}
+.px{display:grid;grid-template-columns:repeat(16,1fr);width:min(100%,224px);aspect-ratio:1;border:1px solid var(--rule);border-radius:4px;overflow:hidden}
+.task{display:flex;flex-wrap:wrap;gap:18px;align-items:center}
+.task .arrow{font-size:26px;color:var(--cuink)}
+.task .box{border:2px solid var(--cu);border-radius:10px;padding:12px 14px;text-align:center;font-weight:600}
+.note{font-size:13.5px;color:var(--mute)}
+footer{padding:28px max(5vw,16px);color:var(--mute);font-size:14px}
+@media(max-width:600px){table{font-size:13.5px}th,td{padding:7px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:grid;grid-template-columns:7em minmax(0,1fr);gap:10px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mute);font-size:13px}.row,.row.w4{grid-template-columns:minmax(0,9em) minmax(0,1fr) 3.8em}.row.w4 .cpm{display:none}}
+@media(prefers-reduced-motion:reduce){.grid div{transition:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band hero">
+  <div class="wrap">
+    <h1>From an image to an answer on a RISC-V chip</h1>
+    <p>This project teaches a small model to name the object in an image. Then it shrinks the model and runs it on a RISC-V processor of the type that engineers put inside an FPGA. This page explains each step from the beginning.</p>
+    <div class="board" id="board" role="img" aria-label="Six stages on one copper trace: train, quantize, export, compile, run, measure"></div>
+    <div class="figs">
+      <div><b class="hot">85.70%</b><span>correct answers, INT8 model, 10,000 test images</span></div>
+      <div><b>93.9 KB</b><span>model size, 3.3 times smaller than FP32</span></div>
+      <div><b>128.6 M</b><span>RISC-V instructions for one image</span></div>
+      <div><b>55.3 KB</b><span>working memory (tensor arena)</span></div>
+    </div>
+  </div>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+  <a href="#task">The task</a><a href="#networks">Neural networks</a><a href="#resnet">ResNet-8</a><a href="#training">Training</a><a href="#quantization">Quantization</a><a href="#export">Export</a><a href="#riscv">RISC-V</a><a href="#fpga">FPGA</a><a href="#firmware">Firmware</a><a href="#tflm">TFLite Micro</a><a href="#simulation">Simulation</a><a href="#results">Results</a><a href="#status">Status</a><a href="#glossary">Glossary</a>
+</nav>
+
+<main>
+<section class="band" id="task"><div class="wrap two">
+  <div>
+    <h2>The task: name the object in a 32 × 32 image</h2>
+    <p>CIFAR-10 is a public set of 60,000 small colour images. Each image is 32 × 32 pixels and shows one of 10 classes: airplane, automobile, bird, cat, deer, dog, frog, horse, ship or truck.</p>
+    <p>A computer sees an image as numbers. Each pixel has three values (red, green and blue), each from 0 to 255. So one image is 32 × 32 × 3 = 3,072 numbers.</p>
+    <p>The model reads the 3,072 numbers and calculates 10 scores, one for each class. The class with the highest score is the answer.</p>
+    <p>We use 50,000 images to train the model. We use 10,000 different images to test it.</p>
+  </div>
+  <div class="panel">
+    <div class="task">
+      <div><div class="px" id="px" aria-label="A simple pixel drawing of a ship"></div><div class="cap">An image (simple 16 × 16 drawing)</div></div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="box">Model<div class="note">12.5 M multiply-and-add steps</div></div>
+      <div class="arrow" aria-hidden="true">→</div>
+    </div>
+    <div class="rows" id="scores" style="margin-top:14px"></div>
+    <div class="cap">Example scores (illustration). The highest score, ship, is the answer.</div>
+  </div>
+</div></section>
+
+<section class="band" id="networks"><div class="wrap two">
+  <div>
+    <h2>Neural networks: many small multiply-and-add steps</h2>
+    <p>A neural network is a chain of simple maths steps. On this page, the trained network is "the model".</p>
+    <p>The main step in an image model is the <b>convolution</b>. A small 3 × 3 grid of numbers, the <b>filter</b>, moves across the image. At each position, the convolution multiplies 9 pixel values by the 9 filter values and adds the 9 products. The sum is one output value.</p>
+    <p>One multiply and one add is one <b>MAC</b> (multiply-accumulate). The MAC is the basic unit of work in this project.</p>
+    <p>Training chooses the filter values. Early filters learn to detect edges. Later filters combine edges into shapes, such as wheels or ears.</p>
+    <p class="note">Try it: the filter at the right detects a vertical edge. Large outputs show where bright pixels (left) meet dark pixels (right).</p>
+  </div>
+  <div class="panel">
+    <div class="conv">
+      <div><div class="lab">Input (6 × 6)</div><div class="grid" id="gIn" style="grid-template-columns:repeat(6,auto)"></div></div>
+      <div><div class="lab">Filter (3 × 3)</div><div class="grid" id="gF" style="grid-template-columns:repeat(3,auto)"></div></div>
+      <div><div class="lab">Output (4 × 4)</div><div class="grid" id="gOut" style="grid-template-columns:repeat(4,auto)"></div></div>
+    </div>
+    <div class="eq" id="eq" aria-live="polite"></div>
+    <div class="btns"><button id="cPrev" type="button">Previous</button><button id="cNext" type="button">Next</button><button id="cPlay" type="button">Play</button></div>
+  </div>
+</div></section>
+
+<section class="band" id="resnet"><div class="wrap">
+  <div class="two even">
+    <div>
+      <h2>ResNet-8: the model in this project</h2>
+      <p>ResNet-8 is a small model design from MLPerf Tiny, an industry benchmark for very small devices. It has 77,946 weights. One image costs 12.5 million MACs.</p>
+      <p>The image passes through 3 groups of convolutions. Each group makes the image smaller and the number of <b>channels</b> larger. A channel is the output of one filter over the whole image.</p>
+    </div>
+    <div>
+      <p>The <b>skip connection</b> adds the input of a group to its output. This "residual" path makes deep models easier to train. It is the ADD step in the results.</p>
+      <p>At the end, an average step reduces each of the 64 channels to one number. The last layer (fully connected) multiplies the 64 numbers by a 64 × 10 table of weights to calculate the 10 scores.</p>
+    </div>
+  </div>
+  <div class="scroll" style="margin-top:10px"><div class="dia">
+<svg viewBox="0 0 980 300" role="img" aria-label="ResNet-8: the image gets smaller and deeper through three groups, then an average and 10 scores">
+<defs><marker id="ar1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g class="sv-line"><path d="M88 170H118" marker-end="url(#ar1)"/><path d="M196 170H236" marker-end="url(#ar1)"/><path d="M414 170H454" marker-end="url(#ar1)"/><path d="M632 170H672" marker-end="url(#ar1)"/><path d="M818 170H846" marker-end="url(#ar1)"/></g>
+<rect x="28" y="122" width="58" height="96" class="sv-box"/><text x="57" y="242" text-anchor="middle" class="sv-t">Input</text><text x="57" y="260" text-anchor="middle" class="sv-m">32×32×3</text>
+<rect x="122" y="122" width="72" height="96" class="sv-cu"/><text x="158" y="242" text-anchor="middle" class="sv-t">Conv 3×3</text><text x="158" y="260" text-anchor="middle" class="sv-m">32×32×16</text>
+<rect x="240" y="122" width="172" height="96" rx="8" class="sv-cu"/><text x="326" y="166" text-anchor="middle" class="sv-t">Group 1</text><text x="326" y="186" text-anchor="middle" class="sv-s">2 conv 3×3</text><text x="326" y="242" text-anchor="middle" class="sv-m">32×32×16</text>
+<path d="M240 112C270 70 382 70 412 112" class="sv-line" marker-end="url(#ar1)"/><text x="326" y="70" text-anchor="middle" class="sv-s">skip: add input</text>
+<rect x="458" y="146" width="172" height="48" rx="8" class="sv-cu"/><text x="544" y="176" text-anchor="middle" class="sv-t">Group 2</text><text x="544" y="218" text-anchor="middle" class="sv-s">2 conv 3×3 + 1 conv 1×1</text><text x="544" y="242" text-anchor="middle" class="sv-m">16×16×32</text>
+<path d="M458 136C488 94 600 94 630 136" class="sv-line" marker-end="url(#ar1)"/><text x="544" y="94" text-anchor="middle" class="sv-s">skip: 1×1 conv, add</text>
+<rect x="676" y="158" width="140" height="24" rx="6" class="sv-cu"/><text x="746" y="218" text-anchor="middle" class="sv-s">2 conv 3×3 + 1 conv 1×1</text><text x="746" y="242" text-anchor="middle" class="sv-m">8×8×64</text><text x="746" y="146" text-anchor="middle" class="sv-t">Group 3</text>
+<path d="M676 148C700 112 792 112 816 148" class="sv-line" marker-end="url(#ar1)"/>
+<rect x="850" y="150" width="104" height="40" rx="8" class="sv-box"/><text x="902" y="175" text-anchor="middle" class="sv-t">Average</text><text x="902" y="218" text-anchor="middle" class="sv-s">+ fully connected</text><text x="902" y="242" text-anchor="middle" class="sv-m">10 scores</text>
+<text x="490" y="290" text-anchor="middle" class="sv-s">Box height shows the image size: 32, 16 and 8 pixels. The model has 9 convolutions: 7 with a 3 × 3 filter and 2 with a 1 × 1 filter.</text>
+</svg>
+  </div></div>
+</div></section>
+
+<section class="band" id="training"><div class="wrap two">
+  <div>
+    <h2>Training: accuracy rose from 40% to 85.6% in 40 epochs</h2>
+    <p>Training shows the model 128 images at a time. The model makes its guesses. A <b>loss</b> value measures how wrong the guesses are.</p>
+    <p>Then the training algorithm, SGD (stochastic gradient descent), changes each of the 77,946 weights by a small amount to reduce the loss.</p>
+    <p>One pass through all 50,000 training images is one <b>epoch</b>. We trained for 40 epochs. This took 34 minutes on your laptop CPU, with no GPU.</p>
+    <p>After each epoch, we measured accuracy on the 10,000 test images. The model never trains on these images, so the test shows how well it works on new images. The line goes up and down while the learning rate (the size of each weight change) is high. The learning rate rises for the first 6 epochs and then decreases, so the line becomes smooth at the end.</p>
+    <h3>Accuracy for each class</h3>
+    <div class="rows" id="cls"></div>
+    <p class="cap">The model confuses cats and dogs most often. It labels 13% of cats as dogs and 12% of dogs as cats.</p>
+  </div>
+  <div>
+    <div class="fig" id="trainFig" style="min-height:340px"><svg id="trainSvg" role="img" aria-label="Test accuracy for each of 40 epochs, from 39.6% to 85.6%"></svg></div>
+    <p class="cap">Test accuracy after each epoch (FP32 model, 10,000 test images). Data: results/resnet8_fp32_history.csv.</p>
+  </div>
+</div></section>
+
+<section class="band" id="quantization"><div class="wrap">
+  <div class="two">
+    <div>
+      <h2>Quantization: 32-bit decimals become 8-bit integers</h2>
+      <p>Training uses 32-bit floating-point numbers (<b>FP32</b>). Each FP32 number uses 4 bytes and can hold fractions such as 0.0371.</p>
+      <p>A small processor works better with 8-bit integers (<b>INT8</b>). Each INT8 number uses 1 byte and holds a whole number from −128 to 127.</p>
+      <p><b>Quantization</b> converts the model from FP32 to INT8. It maps a range of real values onto the 256 INT8 steps with two numbers, a <b>scale</b> and a <b>zero point</b>:</p>
+      <div class="formula">real value = scale × (INT8 value − zero point)</div>
+      <p>The model becomes about 4 times smaller. Integer maths also needs much simpler hardware than floating-point maths. Our VexRiscv CPU has no floating-point unit.</p>
+      <p>We used <b>post-training quantization</b> (PTQ). The converter sent 1,000 training images through the trained model and recorded the range of values in each layer. Then it chose a scale for each range. Each filter gets its own scale (per-channel), so the rounding error stays small.</p>
+    </div>
+    <div class="panel">
+      <h3 style="margin-top:0">The input of this model, step by step</h3>
+      <p class="note">The input uses scale = 1/255 and zero point = −128. So INT8 value = pixel − 128. The chip needs no floating-point maths for the input.</p>
+      <label for="pxv" class="note">Pixel value (0 to 255)</label>
+      <input type="range" id="pxv" min="0" max="255" value="200">
+      <div class="read">
+        <div><b id="r1">200</b><span>pixel (0 to 255)</span></div>
+        <div><b id="r2">0.7843</b><span>real value, pixel ÷ 255</span></div>
+        <div><b id="r3">72</b><span>INT8 value</span></div>
+      </div>
+      <div class="fig" id="qFig" style="min-height:150px;margin-top:12px"><svg id="qSvg" role="img" aria-label="Number line: real values 0 to 1 map onto INT8 values from minus 128 to 127"></svg></div>
+    </div>
+  </div>
+  <div class="two even" style="margin-top:26px">
+    <div>
+      <h3>Weights: one scale for each filter</h3>
+      <p>Weights are positive and negative, so they use zero point 0. The scale is the largest absolute weight ÷ 127. The table shows 8 example weights (illustration) and the rounding error after quantization.</p>
+      <div class="scroll"><table id="wt"><thead><tr><th>FP32 weight</th><th class="n">INT8</th><th class="n">Back to real</th><th class="n">Error</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <div>
+      <h3>Result: 3.3 times smaller, the same accuracy</h3>
+      <div class="rows">
+        <div class="row head"><span>Model file</span><span></span><span class="num">KB</span></div>
+        <div class="row"><span>FP32 .tflite</span><div class="track"><div class="fill q" style="width:100%"></div></div><span class="num">312.1</span></div>
+        <div class="row"><span>INT8 .tflite</span><div class="track"><div class="fill" style="width:30.1%"></div></div><span class="num">93.9</span></div>
+      </div>
+      <div class="rows" style="margin-top:18px">
+        <div class="row head"><span>Accuracy, 10,000 images</span><span></span><span class="num">%</span></div>
+        <div class="row"><span>FP32</span><div class="track"><div class="fill q" style="width:85.63%"></div></div><span class="num">85.63</span></div>
+        <div class="row"><span>INT8</span><div class="track"><div class="fill hot" style="width:85.70%"></div></div><span class="num">85.70</span></div>
+      </div>
+      <p class="cap">The INT8 model is 0.07 percentage points better. This difference is small enough to be random variation, so quantization did not cost accuracy. The file is 3.3 times smaller, not 4 times. The biases stay as 32-bit numbers, and the file also holds a description of the model.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="export"><div class="wrap">
+  <div class="two even">
+    <div>
+      <h2>Export: from PyTorch to a C array</h2>
+      <p>We trained in PyTorch. The tool that makes INT8 <code>.tflite</code> files is part of TensorFlow. So a script builds the same model again in Keras (the TensorFlow model library) and copies the weights across.</p>
+      <p>A check compares the two models on 64 images. The largest difference in any score is 0.000008. So the copy is correct.</p>
+    </div>
+    <div>
+      <p>A chip has no file system. So a script writes the <code>.tflite</code> file as a C array of 96,184 bytes. The compiler puts these bytes into the firmware.</p>
+      <p>The script also writes 100 test images and the expected desktop outputs as C arrays. The firmware uses them to check its own answers.</p>
+    </div>
+  </div>
+  <div class="scroll" style="margin-top:8px"><div class="dia">
+<svg viewBox="0 0 980 150" role="img" aria-label="Export path: PyTorch checkpoint, weights file, Keras copy, INT8 TFLite file, C array">
+<defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g class="sv-line"><path d="M178 60H208" marker-end="url(#ar2)"/><path d="M370 60H400" marker-end="url(#ar2)"/><path d="M562 60H592" marker-end="url(#ar2)"/><path d="M754 60H784" marker-end="url(#ar2)"/></g>
+<rect x="20" y="24" width="156" height="72" rx="8" class="sv-box"/><text x="98" y="54" text-anchor="middle" class="sv-t">PyTorch model</text><text x="98" y="76" text-anchor="middle" class="sv-m">resnet8_fp32.pt</text>
+<rect x="212" y="24" width="156" height="72" rx="8" class="sv-box"/><text x="290" y="54" text-anchor="middle" class="sv-t">Weights only</text><text x="290" y="76" text-anchor="middle" class="sv-m">_weights.npz</text>
+<rect x="404" y="24" width="156" height="72" rx="8" class="sv-box"/><text x="482" y="54" text-anchor="middle" class="sv-t">Keras copy</text><text x="482" y="76" text-anchor="middle" class="sv-m">checked vs PyTorch</text>
+<rect x="596" y="24" width="156" height="72" rx="8" class="sv-cu"/><text x="674" y="54" text-anchor="middle" class="sv-t">INT8 TFLite</text><text x="674" y="76" text-anchor="middle" class="sv-m">resnet8_int8.tflite</text>
+<rect x="788" y="24" width="172" height="72" rx="8" class="sv-cu"/><text x="874" y="54" text-anchor="middle" class="sv-t">C array</text><text x="874" y="76" text-anchor="middle" class="sv-m">model_data.cc</text>
+<text x="98" y="124" text-anchor="middle" class="sv-s">train.py</text><text x="290" y="124" text-anchor="middle" class="sv-s">export_weights.py</text><text x="578" y="124" text-anchor="middle" class="sv-s">export_tflite.py (3 steps)</text><text x="874" y="124" text-anchor="middle" class="sv-s">into the firmware</text>
+</svg>
+  </div></div>
+  <div class="two even" style="margin-top:24px">
+    <div>
+      <h3>The check found one real difference: padding</h3>
+      <p>A <b>stride-2</b> convolution moves the filter 2 pixels at a time, so the output is half the size. Before it starts, the model adds a border of zeros, the <b>padding</b>.</p>
+      <p>PyTorch adds one row and one column of zeros on all four sides. TensorFlow ("same" padding) adds zeros only at the bottom and the right. So the two models read different pixels. The Keras copy adds the padding as a separate PAD step. Now both models read the same pixels. This is why you see PAD steps in the results.</p>
+    </div>
+    <div class="scroll"><div style="min-width:420px">
+<svg viewBox="0 0 440 210" role="img" aria-label="PyTorch pads all four sides, TensorFlow same padding pads only bottom and right" style="width:100%;height:auto;color:var(--ink)">
+<g id="padA"></g><g id="padB"></g>
+<text x="110" y="196" text-anchor="middle" class="sv-t">PyTorch: all sides</text>
+<text x="330" y="196" text-anchor="middle" class="sv-t">TensorFlow "same"</text>
+</svg>
+      <div class="cap">Light cells are the 4 × 4 image. Copper cells are the zero padding.</div>
+    </div></div>
+  </div>
+</div></section>
+
+<section class="band" id="riscv"><div class="wrap two">
+  <div>
+    <h2>RISC-V: the language that the processor understands</h2>
+    <p>A processor (<b>CPU</b>) runs <b>instructions</b>. An instruction is one small command, such as "load one byte from memory" or "multiply two numbers".</p>
+    <p>An <b>instruction set architecture</b> (ISA) is the list of instructions that a CPU understands. It is the contract between the software and the hardware. x86 (in your laptop) and Arm (in most phones) are ISAs.</p>
+    <p><b>RISC-V</b> is an open ISA. Anyone can design a RISC-V CPU without a licence fee. This is one reason why FPGA companies use RISC-V.</p>
+    <p>Our target is <code>rv32im</code>. Each part of the name has a meaning:</p>
+    <div class="chips">
+      <div><b>rv</b><span>RISC-V</span></div>
+      <div><b>32</b><span>32-bit registers and addresses</span></div>
+      <div><b>i</b><span>base integer instructions</span></div>
+      <div><b>m</b><span>multiply and divide</span></div>
+      <div class="off"><b>f</b><span>floating point: not present</span></div>
+      <div class="off"><b>c</b><span>16-bit compressed: not present</span></div>
+    </div>
+    <p>A <b>cross-compiler</b> runs on your x86 laptop but writes RISC-V instructions. We used <code>riscv-none-elf-gcc</code> 15.2.</p>
+  </div>
+  <div>
+    <h3 style="margin-top:4px">8 instructions for each MAC</h3>
+    <p>This is the inner loop of the INT8 convolution, from your compiled firmware. It runs once for each MAC.</p>
+<pre class="scroll"><span class="k">loop:</span>
+  lb   a5, 0(a2)      <span class="c"># load 1 pixel byte</span>
+  lb   s6, 0(a1)      <span class="c"># load 1 weight byte</span>
+  addi a1, a1, 1      <span class="c"># next weight address</span>
+  add  a5, a5, s0     <span class="c"># pixel + input offset</span>
+  <span class="k">mul  a5, a5, s6</span>     <span class="c"># multiply</span>
+  addi a2, a2, 1      <span class="c"># next pixel address</span>
+  <span class="k">add  a0, a0, a5</span>     <span class="c"># accumulate the sum</span>
+  bne  a6, a1, loop   <span class="c"># repeat for each input channel</span></pre>
+    <p class="cap">Only the multiply and the accumulate do the MAC itself. The other 6 instructions load data, adjust it and count. Each layer also has setup work, so the average is 10.3 instructions for each MAC. A custom instruction that does 4 MACs at a time can remove much of this cost.</p>
+  </div>
+</div></section>
+
+<section class="band" id="fpga"><div class="wrap">
+  <div class="two even">
+    <div>
+      <h2>How this relates to an FPGA</h2>
+      <p>An <b>FPGA</b> (field-programmable gate array) is a chip of configurable logic. You load a design into it, and its logic cells and wires become that circuit. Later, you can load a different design.</p>
+      <p>A CPU that you build from FPGA logic is a <b>soft core</b>. A CPU in fixed silicon, as in a microcontroller, is a <b>hard core</b>.</p>
+      <p><b>VexRiscv</b> is an open-source RISC-V soft core, written in SpinalHDL (a hardware description language). Efinix builds its <b>Sapphire SoC</b> on VexRiscv. An SoC (system on chip) is a CPU with its memory and peripherals, such as a UART, on one chip.</p>
+    </div>
+    <div>
+      <p>The advantage of a soft core: you can add hardware next to the CPU. The Efinix TinyML Platform runs TensorFlow Lite Micro on Sapphire. It adds <b>custom instructions</b> that do the slow maths in dedicated logic.</p>
+      <p>In this project, the CPU is a simulation of VexRiscv in a LiteX SoC. The same firmware design can run on a VexRiscv in a real FPGA, after changes to the memory addresses and the UART driver.</p>
+      <p>The results show where an accelerator helps most. Convolutions use 96% of the instructions.</p>
+    </div>
+  </div>
+  <div class="scroll" style="margin-top:10px"><div class="dia">
+<svg viewBox="0 0 980 340" role="img" aria-label="A microcontroller has a fixed CPU. An FPGA holds a soft CPU built from logic cells, with space for a custom accelerator.">
+<rect x="20" y="40" width="300" height="250" rx="14" class="sv-box"/>
+<text x="170" y="28" text-anchor="middle" class="sv-t">Microcontroller: fixed silicon</text>
+<rect x="50" y="76" width="110" height="80" rx="8" class="sv-cu"/><text x="105" y="112" text-anchor="middle" class="sv-t">CPU</text><text x="105" y="132" text-anchor="middle" class="sv-s">hard core</text>
+<rect x="180" y="76" width="110" height="80" rx="8" class="sv-box"/><text x="235" y="120" text-anchor="middle" class="sv-t">RAM</text>
+<rect x="50" y="176" width="240" height="56" rx="8" class="sv-box"/><text x="170" y="209" text-anchor="middle" class="sv-t">UART, timers, pins</text>
+<text x="170" y="268" text-anchor="middle" class="sv-s">You cannot change the hardware.</text>
+<rect x="360" y="40" width="600" height="250" rx="14" class="sv-box"/>
+<text x="660" y="28" text-anchor="middle" class="sv-t">FPGA: configurable logic cells</text>
+<g id="fabric"></g>
+<rect x="392" y="70" width="170" height="104" rx="8" class="sv-cu"/><text x="477" y="108" text-anchor="middle" class="sv-t">VexRiscv CPU</text><text x="477" y="128" text-anchor="middle" class="sv-s">soft core (rv32im)</text><text x="477" y="148" text-anchor="middle" class="sv-s">our firmware runs here</text>
+<rect x="590" y="70" width="140" height="104" rx="8" class="sv-box"/><text x="660" y="116" text-anchor="middle" class="sv-t">On-chip RAM</text><text x="660" y="136" text-anchor="middle" class="sv-s">model, arena</text>
+<rect x="758" y="70" width="170" height="104" rx="8" class="sv-box"/><text x="843" y="116" text-anchor="middle" class="sv-t">UART</text><text x="843" y="136" text-anchor="middle" class="sv-s">prints results</text>
+<rect x="392" y="198" width="338" height="64" rx="8" class="sv-hot"/><text x="561" y="226" text-anchor="middle" class="sv-t">Custom instruction / accelerator</text><text x="561" y="246" text-anchor="middle" class="sv-s">for example, 4 INT8 MACs at a time (a next step)</text>
+<path d="M477 174V198" class="sv-line"/>
+<text x="843" y="226" text-anchor="middle" class="sv-s">Efinix: Sapphire SoC</text><text x="843" y="246" text-anchor="middle" class="sv-s">is built on VexRiscv</text>
+</svg>
+  </div></div>
+</div></section>
+
+<section class="band" id="firmware"><div class="wrap two">
+  <div>
+    <h2>Firmware: the program that the chip runs</h2>
+    <p><b>Firmware</b> is the program that a small device runs. <b>Bare-metal</b> firmware runs with no operating system. Nothing prepares the memory or prints text for you, so the firmware does these tasks itself.</p>
+    <ol class="steps">
+      <li><b>Power on</b>The CPU starts at address <code>0x40000000</code>, the first instruction of <code>start.S</code>.</li>
+      <li><b>Set two registers</b><code>start.S</code> sets the stack pointer and the global pointer. C code needs these two registers.</li>
+      <li><b>Clear memory</b><code>start.S</code> writes zeros to <code>.bss</code>, the memory for variables that have no start value.</li>
+      <li><b>Start C++</b><code>platform.c</code> runs the C++ constructors. Then <code>start.S</code> calls <code>main()</code>.</li>
+      <li><b>Load the model</b><code>main.cc</code> reads the model array and prepares the tensor arena.</li>
+      <li><b>Run 100 images</b>For each image, it reads the instruction counter, runs the model, reads the counter again and prints one RESULT line.</li>
+      <li><b>Stop</b>It prints <code>~~~DONE~~~</code>. Renode sees this line and stops the simulation.</li>
+    </ol>
+  </div>
+  <div>
+    <h3 style="margin-top:4px">Where each part goes in memory</h3>
+    <p>The linker script, <code>link.ld</code>, tells the linker where each part of the program goes in memory. It is similar to a placement constraint file in an FPGA flow.</p>
+    <div class="mem" id="mem" role="img" aria-label="Firmware memory: code 124 KB, read-only data 410 KB, zeroed data 177 KB, heap 64 KB, stack 64 KB"></div>
+    <div class="legend" id="memLeg"></div>
+    <h3>Two hardware details</h3>
+    <p>The <b>UART</b> is a simple serial port. To print one character, the firmware writes one byte to address <code>0xE0001800</code>. Renode copies the characters to <code>results/sim_uart.log</code>.</p>
+    <p>RISC-V CPUs have counter registers (<b>CSRs</b>). <code>minstret</code> counts the completed instructions. <code>mcycle</code> counts clock cycles.</p>
+  </div>
+</div></section>
+
+<section class="band" id="tflm"><div class="wrap two">
+  <div>
+    <h2>TensorFlow Lite Micro: the model runner</h2>
+    <p>TensorFlow Lite for Microcontrollers (<b>TFLite Micro</b>) is a small C++ library from Google. It runs <code>.tflite</code> models on devices with only kilobytes of memory. It has three parts:</p>
+    <ol class="steps">
+      <li><b>Interpreter</b>It reads the model and runs its 16 steps (operations) in order.</li>
+      <li><b>Op resolver</b>The firmware registers only the operations that ResNet-8 uses: convolution, add, pad, mean and fully connected. The linker removes the code for all other operations.</li>
+      <li><b>Tensor arena</b>One fixed block of memory holds all values between the steps. TFLite Micro does not use <code>malloc</code>.</li>
+    </ol>
+  </div>
+  <div class="panel">
+    <h3 style="margin-top:0">Tensor arena: 55.3 KB used of 96 KB</h3>
+    <div class="rows">
+      <div class="row"><span>Used by ResNet-8</span><div class="track" style="height:26px"><div class="fill" style="width:57.6%"></div></div><span class="num">55.3 KB</span></div>
+      <div class="row"><span>Reserved</span><div class="track" style="height:26px"><div class="fill q" style="width:100%"></div></div><span class="num">96 KB</span></div>
+    </div>
+    <p class="cap" style="margin-top:12px">If the arena is too small, <code>AllocateTensors()</code> fails and the model cannot run. On a real FPGA board, the arena must fit in on-chip RAM, so this number is important. The model itself (93.9 KB) stays in read-only memory.</p>
+  </div>
+</div></section>
+
+<section class="band" id="simulation"><div class="wrap">
+  <div class="two even">
+    <div>
+      <h2>Simulation: a board made of software</h2>
+      <p><b>Renode</b> is a free simulator from Antmicro. It runs firmware on a software model of a complete board: CPU, memory and UART. We used its <code>litex_vexriscv</code> board model without changes. The 100 test images ran in about 18 seconds on your laptop.</p>
+    </div>
+    <div>
+      <p>Renode is <b>instruction-accurate</b>. It executes every instruction correctly, but it does not model clock timing, such as pipeline stalls or memory wait states. In Renode, <code>mcycle</code> equals <code>minstret</code>.</p>
+      <p>So the latency is an estimate. 128.6 million instructions at 100 MHz and 1 instruction per cycle gives about 1.3 seconds for each image. A real VexRiscv can need more cycles than instructions. A Verilator simulation of the VexRiscv hardware gives true cycle counts.</p>
+    </div>
+  </div>
+  <div class="scroll" style="margin-top:10px"><div class="dia">
+<svg viewBox="0 0 980 250" role="img" aria-label="Renode runs a model of the LiteX VexRiscv board on your laptop. The UART output goes to a log file, which a script converts to results.">
+<defs><marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<rect x="16" y="20" width="948" height="214" rx="14" class="sv-box" style="fill:none"/><text x="34" y="44" class="sv-t">Your laptop (Windows)</text>
+<rect x="40" y="60" width="560" height="156" rx="12" class="sv-box"/><text x="58" y="84" class="sv-t">Renode: litex_vexriscv board model</text>
+<rect x="60" y="100" width="150" height="96" rx="8" class="sv-cu"/><text x="135" y="140" text-anchor="middle" class="sv-t">VexRiscv CPU</text><text x="135" y="160" text-anchor="middle" class="sv-m">rv32im</text>
+<rect x="240" y="100" width="160" height="96" rx="8" class="sv-box"/><text x="320" y="140" text-anchor="middle" class="sv-t">RAM</text><text x="320" y="160" text-anchor="middle" class="sv-m">0x40000000</text>
+<rect x="430" y="100" width="150" height="96" rx="8" class="sv-box"/><text x="505" y="140" text-anchor="middle" class="sv-t">UART</text><text x="505" y="160" text-anchor="middle" class="sv-m">0xE0001800</text>
+<g class="sv-line"><path d="M210 148H238" marker-end="url(#ar3)"/><path d="M400 148H428" marker-end="url(#ar3)"/><path d="M580 148H630" marker-end="url(#ar3)"/><path d="M786 148H806" marker-end="url(#ar3)"/></g>
+<rect x="634" y="112" width="150" height="72" rx="8" class="sv-box"/><text x="709" y="142" text-anchor="middle" class="sv-t">sim_uart.log</text><text x="709" y="162" text-anchor="middle" class="sv-s">text output</text>
+<rect x="810" y="112" width="140" height="72" rx="8" class="sv-cu"/><text x="880" y="142" text-anchor="middle" class="sv-t">Results</text><text x="880" y="162" text-anchor="middle" class="sv-s">json, csv, chart</text>
+<text x="320" y="214" text-anchor="middle" class="sv-s">tinyml_fw.elf is loaded into RAM</text><text x="880" y="206" text-anchor="middle" class="sv-s">parse_sim_log.py</text>
+</svg>
+  </div></div>
+</div></section>
+
+<section class="band" id="results"><div class="wrap two">
+  <div>
+    <h2>Results: convolutions use 96% of the instructions</h2>
+    <p>The firmware measured each of the 16 steps for the first test image. The 9 convolutions use 96.1% of the 128.6 million instructions. The ADD, PAD, MEAN and fully connected steps use less than 4%.</p>
+    <p>The first convolution needs 21.8 instructions for each MAC, the most of any layer. It has only 3 input channels, so its inner loop is short and the setup work counts more.</p>
+    <h3>Correctness on the chip</h3>
+    <p>99 of 100 outputs are byte-identical to the desktop outputs. One image has one score that differs by 1, the smallest INT8 step. The predicted class is the same for all 100 images. The cause of the 1-step difference is not known yet.</p>
+    <p>89 of the 100 simulated images got the correct class. 100 images are too few for an accurate measurement. The accuracy number to quote is 85.70%, from all 10,000 test images.</p>
+  </div>
+  <div>
+    <div class="rows" id="layers"></div>
+    <p class="cap">Share of instructions for each step, first test image. Last column: instructions for each MAC. Data: results/sim_layers.csv.</p>
+  </div>
+</div>
+<div class="wrap" style="margin-top:22px"><div class="scroll">
+  <table class="stack">
+    <thead><tr><th>Stage</th><th class="n">Correct (%)</th><th class="n">Model size (KB)</th><th class="n">Instructions per image</th><th class="n">Working memory (KB)</th></tr></thead>
+    <tbody>
+      <tr><td>FP32, PyTorch (10,000 images)</td><td class="n">85.63</td><td class="n">304.5</td><td class="n"></td><td class="n"></td></tr>
+      <tr><td>FP32, TFLite on the PC (10,000 images)</td><td class="n">85.63</td><td class="n">312.1</td><td class="n"></td><td class="n"></td></tr>
+      <tr><td>INT8, TFLite on the PC (10,000 images)</td><td class="n">85.70</td><td class="n">93.9</td><td class="n"></td><td class="n"></td></tr>
+      <tr><td>INT8, TFLite Micro on VexRiscv (100 images)</td><td class="n">89.00</td><td class="n">93.9</td><td class="n">128.6 M</td><td class="n">55.3</td></tr>
+    </tbody>
+  </table>
+</div></div></section>
+
+<section class="band" id="status"><div class="wrap two even">
+  <div>
+    <h2>Status: the first version is complete</h2>
+    <table class="stack">
+      <thead><tr><th>Step</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td>Train the FP32 model (PyTorch, CPU)</td><td><span class="tag ok">Done</span></td></tr>
+        <tr><td>Quantize to INT8 (PTQ)</td><td><span class="tag ok">Done</span></td></tr>
+        <tr><td>Export the model and test data as C arrays</td><td><span class="tag ok">Done</span></td></tr>
+        <tr><td>Bare-metal RISC-V firmware with TFLite Micro</td><td><span class="tag ok">Done</span></td></tr>
+        <tr><td>Run on VexRiscv in Renode and measure</td><td><span class="tag ok">Done</span></td></tr>
+        <tr><td>README, results table, one-command rerun</td><td><span class="tag ok">Done</span></td></tr>
+        <tr><td>Git commit and GitHub repository</td><td><span class="tag next">Not done</span></td></tr>
+        <tr><td>Quantization-aware training (QAT) and pruning</td><td><span class="tag next">Next</span></td></tr>
+        <tr><td>True cycle counts with Verilator</td><td><span class="tag next">Later</span></td></tr>
+        <tr><td>Custom 4-MAC instruction on VexRiscv</td><td><span class="tag next">Later</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div>
+    <h2>Where to look in the code</h2>
+    <table class="stack">
+      <thead><tr><th>File</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td><code>src/tinyml/model.py</code></td><td>Defines ResNet-8 and counts its MACs</td></tr>
+        <tr><td><code>scripts/train.py</code></td><td>Trains the FP32 model and saves its results</td></tr>
+        <tr><td><code>scripts/export_tflite.py</code></td><td>Builds the Keras copy, quantizes to INT8, writes C arrays</td></tr>
+        <tr><td><code>firmware/platform/start.S</code></td><td>First instructions after power on</td></tr>
+        <tr><td><code>firmware/platform/link.ld</code></td><td>Memory layout of the program</td></tr>
+        <tr><td><code>firmware/src/main.cc</code></td><td>Runs the model on 100 images and prints results</td></tr>
+        <tr><td><code>firmware/renode/run.resc</code></td><td>Starts the simulated board</td></tr>
+        <tr><td><code>scripts/run_all.ps1</code></td><td>Runs every step with one command</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div></section>
+
+<section class="band" id="glossary"><div class="wrap">
+  <h2>Glossary</h2>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Term</th><th>Meaning</th></tr></thead>
+    <tbody id="gl"></tbody>
+  </table></div>
+</div></section>
+</main>
+
+<footer><div class="wrap">tinyml-riscv-pipeline. All numbers come from the project run of 6 December 2026 (results/ folder). Items marked "illustration" are teaching examples, not measured data.</div></footer>
+
+<script>
+{
+const R=document.documentElement;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- hero board ---------- */
+const ST=[["1 Train","PyTorch, FP32","85.63% correct"],["2 Quantize","FP32 to INT8","93.9 KB model"],["3 Export","TFLite file","to C array"],["4 Compile","RISC-V GCC","rv32im code"],["5 Run","VexRiscv CPU","in Renode"],["6 Measure","128.6 M","instructions"]];
+const ZN=[[0,2,"On your PC: Python"],[3,3,"On your PC: C++ build"],[4,5,"Simulated RISC-V chip"]];
+const zoneOf=i=>i<=2?0:i===3?1:2;
+const board=document.getElementById('board');
+function chip(x,y,w,h,s,hot){
+  let pins='';const n=Math.floor((w-16)/20);
+  for(let k=0;k<n;k++){const px=x-w/2+12+k*((w-24)/(n-1||1));pins+=`<rect x="${px-3}" y="${y-h/2-7}" width="6" height="7" fill="#d9963f"/><rect x="${px-3}" y="${y+h/2}" width="6" height="7" fill="#d9963f"/>`}
+  return `${pins}<rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="6" fill="#082a1e" stroke="${hot?'#d9963f':'#3a7a62'}" stroke-width="${hot?2.5:1.4}"/>
+  <circle cx="${x-w/2+11}" cy="${y-h/2+11}" r="3" fill="none" stroke="#f3f0e4" stroke-opacity=".6"/>
+  <text x="${x}" y="${y-10}" text-anchor="middle" fill="#f3f0e4" font-size="17" font-weight="700" font-family="IBM Plex Sans,sans-serif">${s[0]}</text>
+  <text x="${x}" y="${y+12}" text-anchor="middle" fill="#efc489" font-size="13.5" font-family="IBM Plex Sans,sans-serif">${s[1]}</text>
+  <text x="${x}" y="${y+30}" text-anchor="middle" fill="#efc489" font-size="13.5" font-family="IBM Plex Sans,sans-serif">${s[2]}</text>`;
+}
+function token(path){
+  const c=['#7fb4e8','#f3f0e4','#2f5f9e','#c9a66b'];let g='';
+  for(let i=0;i<3;i++)for(let j=0;j<3;j++)g+=`<rect x="${-9+j*6}" y="${-9+i*6}" width="6" height="6" fill="${c[(i*3+j*2)%4]}"/>`;
+  return reduce?'':`<g>${g}<rect x="-10" y="-10" width="20" height="20" fill="none" stroke="#f3f0e4" stroke-width="1"/><animateMotion dur="9s" repeatCount="indefinite" path="${path}"/></g>`;
+}
+function drawBoard(){
+  const wide=board.clientWidth>=700;let svg;
+  if(wide){
+    const W=1200,H=214,cy=114,w=158,h=100,xs=ST.map((_,i)=>110+i*196);
+    let z='';for(const [a,b,l] of ZN){const x=xs[a]-w/2-18,ww=xs[b]-xs[a]+w+36;z+=`<rect x="${x}" y="36" width="${ww}" height="160" rx="10" fill="none" stroke="#f3f0e4" stroke-opacity=".45" stroke-dasharray="5 5"/><text x="${x+4}" y="24" fill="#f3f0e4" font-size="15" font-weight="600" font-family="IBM Plex Sans,sans-serif">${l}</text>`}
+    let v='';for(let i=0;i<5;i++)v+=`<circle cx="${(xs[i]+xs[i+1])/2}" cy="${cy}" r="5" fill="#0f3d2e" stroke="#d9963f" stroke-width="2"/>`;
+    svg=`<svg viewBox="0 0 ${W} ${H}">${z}<path d="M${xs[0]} ${cy}H${xs[5]}" stroke="#d9963f" stroke-width="5" fill="none"/>${v}${token(`M${xs[0]} ${cy}H${xs[5]}`)}${ST.map((s,i)=>chip(xs[i],cy,w,h,s,i===4)).join('')}</svg>`;
+  }else{
+    const W=360,w=250,h=86,x=180,ys=ST.map((_,i)=>96+i*112+zoneOf(i)*36),H=ys[5]+70;
+    let z='';for(const [a,b,l] of ZN){const y=ys[a]-h/2-26,hh=ys[b]-ys[a]+h+52;z+=`<rect x="20" y="${y}" width="320" height="${hh}" rx="10" fill="none" stroke="#f3f0e4" stroke-opacity=".45" stroke-dasharray="5 5"/><text x="24" y="${y-8}" fill="#f3f0e4" font-size="15" font-weight="600" font-family="IBM Plex Sans,sans-serif">${l}</text>`}
+    svg=`<svg viewBox="0 0 ${W} ${H}">${z}<path d="M${x} ${ys[0]}V${ys[5]}" stroke="#d9963f" stroke-width="5" fill="none"/>${token(`M${x} ${ys[0]}V${ys[5]}`)}${ST.map((s,i)=>chip(x,ys[i],w,h,s,i===4)).join('')}</svg>`;
+  }
+  board.innerHTML=svg;
+}
+let boardWide=null;
+const roBoard=new ResizeObserver(()=>{const w=board.clientWidth>=700;if(w!==boardWide){boardWide=w;drawBoard()}});
+roBoard.observe(board);
+
+/* ---------- task: pixel ship + example scores ---------- */
+const SHIP=["SSSSSSSSSSSSSSSS","SSSSSSSWSSSSSSSS","SSSSSSWWSSSSSSSS","SSSSSWWWSSSSSSSS","SSSSWWWWSSSSSSSS","SSSWWWWWSSSSSSSS","SSWWWWWWSSSSSSSS","SSSSSSSMSSSSSSSS","SSSSSSSMSSSSSSSS","SHHHHHHHHHHHHHHS","SSHHHHHHHHHHHHSS","SSSHHHHHHHHHHSSS","EEEEEEEEEEEEEEEE","EEEeEEEEEEeEEEEE","EEEEEEEeEEEEEEEE","EEEEEEEEEEEEEEEE"];
+const PC={S:'#9fc8ea',W:'#f6f4ec',M:'#5b4630',H:'#a3532c',E:'#2c5d8f',e:'#5f8fbf'};
+document.getElementById('px').innerHTML=SHIP.join('').split('').map(c=>`<i style="background:${PC[c]}"></i>`).join('');
+const EX=[["ship",71],["airplane",12],["automobile",5],["truck",4],["bird",3],["frog",2],["cat",1],["deer",1],["dog",1],["horse",0]];
+document.getElementById('scores').innerHTML=EX.map(([n,v],i)=>`<div class="row"><span>${n}</span><div class="track"><div class="fill${i?' q':' hot'}" style="width:${v}%"></div></div><span class="num">${v}%</span></div>`).join('');
+
+/* ---------- convolution stepper ---------- */
+const IN=[[9,9,9,1,0,0],[9,9,8,1,0,0],[9,9,9,0,0,1],[8,9,9,1,0,0],[9,9,9,0,1,0],[9,8,9,1,0,0]];
+const F=[[1,0,-1],[1,0,-1],[1,0,-1]];
+const OUT=[0,1,2,3].map(r=>[0,1,2,3].map(c=>{let s=0;for(let i=0;i<3;i++)for(let j=0;j<3;j++)s+=IN[r+i][c+j]*F[i][j];return s}));
+const neg=v=>v<0?`(−${-v})`:String(v);
+let k=0,timer=null;
+const gIn=document.getElementById('gIn'),gF=document.getElementById('gF'),gOut=document.getElementById('gOut'),eq=document.getElementById('eq'),playB=document.getElementById('cPlay');
+gF.innerHTML=F.flat().map(v=>`<div>${v<0?'−'+(-v):v}</div>`).join('');
+function drawConv(){
+  const r=Math.floor(k/4),c=k%4;
+  gIn.innerHTML=IN.map((row,i)=>row.map((v,j)=>`<div class="${i>=r&&i<r+3&&j>=c&&j<c+3?'on':''}">${v}</div>`).join('')).join('');
+  gOut.innerHTML=OUT.flat().map((v,i)=>`<div class="${i===k?'now':''}">${i<=k?(v<0?'−'+(-v):v):''}</div>`).join('');
+  const terms=[];for(let i=0;i<3;i++)for(let j=0;j<3;j++)terms.push(`${IN[r+i][c+j]}×${neg(F[i][j])}`);
+  const s=OUT[r][c];
+  eq.innerHTML=`Position ${k+1} of 16 (row ${r+1}, column ${c+1}):<br>${terms.join(' + ')} = <b>${s<0?'−'+(-s):s}</b><br>9 MACs for one output value. This 6 × 6 example needs 16 × 9 = 144 MACs.`;
+}
+function stopPlay(){clearInterval(timer);timer=null;playB.textContent='Play'}
+document.getElementById('cNext').addEventListener('click',()=>{stopPlay();k=(k+1)%16;drawConv()});
+document.getElementById('cPrev').addEventListener('click',()=>{stopPlay();k=(k+15)%16;drawConv()});
+playB.addEventListener('click',()=>{if(timer){stopPlay();return}playB.textContent='Pause';timer=setInterval(()=>{k=(k+1)%16;drawConv()},reduce?1600:900)});
+drawConv();
+
+/* ---------- training chart ---------- */
+const ACC=[.3964,.5609,.5168,.5748,.5965,.6029,.5686,.6549,.6741,.6895,.6565,.7389,.6934,.6720,.6803,.7407,.7479,.7247,.6886,.7292,.7413,.7813,.7477,.7690,.7713,.7769,.7591,.8086,.7881,.7872,.8074,.8208,.8275,.8179,.8422,.8469,.8516,.8536,.8558,.8563];
+const tS=document.getElementById('trainSvg');
+function drawTrain(){
+  const W=tS.clientWidth,H=tS.clientHeight;if(!W)return;
+  const m={l:44,r:W<520?58:72,t:18,b:40},X=i=>m.l+(i)/(ACC.length-1)*(W-m.l-m.r),Y=v=>m.t+(0.9-v)/(0.9-0.3)*(H-m.t-m.b);
+  let g='';for(const v of [.4,.5,.6,.7,.8,.9]){if(W<520&&(v*10)%2)continue;g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${m.l-8}" y="${Y(v)+4}" text-anchor="end" font-size="13" fill="var(--mute)">${Math.round(v*100)}%</text>`}
+  for(const e of [1,10,20,30,40])g+=`<text x="${X(e-1)}" y="${H-m.b+20}" text-anchor="middle" font-size="13" fill="var(--mute)">${e}</text>`;
+  g+=`<text x="${(m.l+W-m.r)/2}" y="${H-4}" text-anchor="middle" font-size="13" fill="var(--mute)">Epoch</text>`;
+  const p=ACC.map((v,i)=>`${i?'L':'M'}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join('');
+  const area=`${p}L${X(ACC.length-1)} ${Y(.3)}L${X(0)} ${Y(.3)}Z`;
+  g+=`<path d="${area}" fill="var(--cu)" fill-opacity=".12"/><path d="${p}" fill="none" stroke="var(--cu)" stroke-width="2.6" stroke-linejoin="round"/>`;
+  const lx=X(ACC.length-1),ly=Y(ACC[ACC.length-1]);
+  g+=`<circle cx="${lx}" cy="${ly}" r="5" fill="var(--hot)"/><text x="${lx+8}" y="${ly+4}" font-size="14" font-weight="700" fill="var(--hot)">85.6%</text>`;
+  g+=`<circle cx="${X(0)}" cy="${Y(ACC[0])}" r="4" fill="var(--cu)"/><text x="${X(0)+8}" y="${Y(ACC[0])+4}" font-size="13" fill="var(--mute)">39.6% after 1 epoch</text>`;
+  tS.innerHTML=g;
+}
+const roTrain=new ResizeObserver(drawTrain);roTrain.observe(tS);
+
+/* ---------- per-class accuracy (from the confusion matrix) ---------- */
+const CL=[["automobile",94],["ship",92],["frog",90],["truck",90],["deer",88],["airplane",87],["horse",86],["bird",79],["dog",79],["cat",70]];
+document.getElementById('cls').innerHTML=CL.map(([n,v])=>`<div class="row"><span>${n}</span><div class="track"><div class="fill${v<75?' hot':''}" style="width:${v}%"></div></div><span class="num">${v}%</span></div>`).join('');
+
+/* ---------- quantization slider + number line ---------- */
+const pxv=document.getElementById('pxv'),qS=document.getElementById('qSvg');
+function drawQ(){
+  const p=+pxv.value,real=p/255,q=Math.round(real/(1/255))-128;
+  document.getElementById('r1').textContent=p;
+  document.getElementById('r2').textContent=real.toFixed(4);
+  document.getElementById('r3').textContent=q<0?'−'+(-q):q;
+  const W=qS.clientWidth,H=qS.clientHeight;if(!W)return;
+  const l=24,r=W-24,yT=44,yB=112,X=t=>l+t*(r-l),x=X(real);
+  let g=`<text x="${l}" y="20" font-size="13" fill="var(--mute)">Real value</text><text x="${l}" y="${H-6}" font-size="13" fill="var(--mute)">INT8 value (256 steps)</text>`;
+  g+=`<line x1="${l}" x2="${r}" y1="${yT}" y2="${yT}" stroke="var(--ink)" stroke-width="1.2"/><line x1="${l}" x2="${r}" y1="${yB}" y2="${yB}" stroke="var(--ink)" stroke-width="1.2"/>`;
+  const step=W<520?2:1;for(let i=0;i<256;i+=step*4)g+=`<line x1="${X(i/255)}" x2="${X(i/255)}" y1="${yB}" y2="${yB+6}" stroke="var(--mute)" stroke-opacity=".6"/>`;
+  for(const t of [0,.5,1])g+=`<text x="${X(t)}" y="${yT-8}" text-anchor="${t?t===1?'end':'middle':'start'}" font-size="12.5" fill="var(--mute)">${t.toFixed(1)}</text>`;
+  for(const [t,lab] of [[0,'−128'],[128/255,'0'],[1,'127']])g+=`<text x="${X(t)}" y="${yB+22}" text-anchor="${t?t===1?'end':'middle':'start'}" font-size="12.5" fill="var(--mute)">${lab}</text>`;
+  g+=`<line x1="${x}" x2="${x}" y1="${yT}" y2="${yB}" stroke="var(--cu)" stroke-width="2.5"/><circle cx="${x}" cy="${yT}" r="6" fill="var(--cu)"/><circle cx="${x}" cy="${yB}" r="6" fill="var(--hot)"/>`;
+  qS.innerHTML=g;
+}
+pxv.addEventListener('input',drawQ);
+const roQ=new ResizeObserver(drawQ);roQ.observe(qS);
+
+/* ---------- weight quantization table (illustration) ---------- */
+const WTS=[0.31,-0.12,0.05,-0.27,0.18,0.02,-0.09,0.24],sc=Math.max(...WTS.map(Math.abs))/127;
+const fmt=(v,d)=>(v<0?'−':'')+Math.abs(v).toFixed(d);
+document.querySelector('#wt tbody').innerHTML=WTS.map(w=>{const q=Math.round(w/sc),b=q*sc;return `<tr><td class="mono">${fmt(w,2)}</td><td class="n mono">${q<0?'−'+(-q):q}</td><td class="n mono">${fmt(b,5)}</td><td class="n mono">${fmt(b-w,5)}</td></tr>`}).join('')+`<tr><td colspan="4" class="note">Scale = 0.31 ÷ 127 = ${sc.toFixed(6)}. The largest error is half a step, ${(sc/2).toFixed(5)}.</td></tr>`;
+
+/* ---------- padding drawing ---------- */
+function padGrid(ox,all){
+  let g='';const s=26;
+  for(let i=0;i<6;i++)for(let j=0;j<6;j++){
+    const img=i>=1&&i<=4&&j>=1&&j<=4,pad=all?!img:(i===5||j===5)&&!(i===0||j===0);
+    if(!img&&!pad)continue;
+    g+=`<rect x="${ox+j*s}" y="${14+i*s}" width="${s-3}" height="${s-3}" rx="3" class="${img?'sv-box':'sv-cu'}"/>`;
+  }
+  return g;
+}
+document.getElementById('padA').innerHTML=padGrid(32,true);
+document.getElementById('padB').innerHTML=padGrid(252,false);
+
+/* ---------- FPGA fabric ---------- */
+let fab='';for(let i=0;i<8;i++)for(let j=0;j<29;j++)fab+=`<rect x="${376+j*20.4}" y="${56+i*28.5}" width="14" height="14" rx="2" class="sv-cell"/>`;
+document.getElementById('fabric').innerHTML=fab;
+
+/* ---------- memory map ---------- */
+const MEM=[[".text",123.6,"#d9963f","program code"],[".rodata",409.7,"#e8c07a","read-only data: the model (93.9 KB) and 100 test images"],[".bss",176.6,"#9bb7a8","zeroed variables: tensor arena (96 KB) and profiler"],["heap",64,"#c9d3cd","for malloc (not used by TFLite Micro)"],["stack",64,"#7d9a8b","function calls and local variables"]];
+const tot=MEM.reduce((a,m)=>a+m[1],0);
+document.getElementById('mem').innerHTML=MEM.map(([n,v,c])=>`<div style="width:${v/tot*100}%;background:${c}">${v/tot>.12?esc(n):''}</div>`).join('');
+document.getElementById('memLeg').innerHTML=MEM.map(([n,v,c,d])=>`<div><i style="background:${c}"></i><span class="mono">${esc(n)}</span><span><b>${v} KB</b> ${esc(d)}</span></div>`).join('');
+
+/* ---------- per-layer profile (results/sim_layers.csv) ---------- */
+const LY=[["Conv 3×3, first layer",.07499,21.8],["Conv 3×3, group 1",.18934,10.3],["Conv 3×3, group 1",.18929,10.3],["Add, group 1",.01751,0],["Conv 1×1, group 2 skip",.01742,17.1],["Pad, group 2",.00175,0],["Conv 3×3, group 2, stride 2",.09822,10.7],["Conv 3×3, group 2",.15853,8.6],["Add, group 2",.00883,0],["Conv 1×1, group 3 skip",.01277,12.5],["Pad, group 3",.00090,0],["Conv 3×3, group 3, stride 2",.08581,9.4],["Conv 3×3, group 3",.13469,7.3],["Add, group 3",.00441,0],["Mean (average)",.00550,0],["Fully connected",.00005,10.0]];
+const mx=Math.max(...LY.map(l=>l[1]));
+document.getElementById('layers').innerHTML=`<div class="row w4 head"><span>Step, in run order</span><span></span><span class="num">Share</span><span class="num cpm">Per MAC</span></div>`+LY.map(([n,s,c])=>`<div class="row w4"><span>${n}</span><div class="track"><div class="fill${n.startsWith('Conv')?'':' q'}" style="width:${s/mx*100}%"></div></div><span class="num">${(s*100).toFixed(1)}%</span><span class="num cpm">${c?c.toFixed(1):''}</span></div>`).join('');
+
+/* ---------- glossary ---------- */
+const GL=[["Model","A trained neural network: a chain of maths steps with learned weights."],["Weight","One learned number in the model. ResNet-8 has 77,946."],["Convolution","A step that moves a small filter across the image and calculates a weighted sum at each position."],["Channel","The output of one filter over the whole image."],["MAC","One multiply and one add (multiply-accumulate)."],["Epoch","One pass through all the training images."],["Loss","A number that measures how wrong the model is. Training makes it smaller."],["FP32","32-bit floating-point number (4 bytes)."],["INT8","8-bit integer from −128 to 127 (1 byte)."],["Quantization","Converting a model from FP32 to INT8 with a scale and a zero point."],["PTQ","Post-training quantization: quantize after training, with no retraining."],["QAT","Quantization-aware training: train while the model simulates INT8 rounding."],["ISA","Instruction set architecture: the instructions that a CPU understands."],["rv32im","32-bit RISC-V with integer and multiply instructions."],["Soft core","A CPU built from FPGA logic, not fixed silicon."],["SoC","System on chip: a CPU with its memory and peripherals on one chip."],["Bare-metal","Firmware that runs with no operating system."],["Linker script","A file that tells the linker where each part of the program goes in memory."],["UART","A simple serial port. The firmware prints through it."],["CSR","A RISC-V control and status register, for example the instruction counter."],["ELF","The compiled program file that the simulator loads."],["Tensor arena","The one fixed memory block that TFLite Micro uses for all values between steps."],["Bit-exact","Byte-for-byte identical output on two different systems."]];
+document.getElementById('gl').innerHTML=GL.map(([t,d])=>`<tr><td><b>${esc(t)}</b></td><td>${esc(d)}</td></tr>`).join('');
+}
+</script>
+</body>
+</html>

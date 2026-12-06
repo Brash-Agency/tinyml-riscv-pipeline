@@ -1,0 +1,11 @@
+layer,kind,macs,share
+stem,conv2d,442368,0.0354
+stack1.conv1,conv2d,2359296,0.1887
+stack1.conv2,conv2d,2359296,0.1887
+stack2.conv1,conv2d,1179648,0.0944
+stack2.conv2,conv2d,2359296,0.1887
+stack2.shortcut,conv2d,131072,0.0105
+stack3.conv1,conv2d,1179648,0.0944
+stack3.conv2,conv2d,2359296,0.1887
+stack3.shortcut,conv2d,131072,0.0105
+fc,linear,640,0.0001

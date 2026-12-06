@@ -1,0 +1,22 @@
+# ResNet-8 / CIFAR-10 FP32 baseline (week 1).
+seed: 42
+data_dir: data
+out_dir: models
+results_dir: results
+run_name: resnet8_fp32
+
+model:
+  widths: [16, 32, 64]
+  num_classes: 10
+
+train:
+  epochs: 40          # ~20-40 min on a 16-core CPU; raise to 100+ for the last 1-2 %
+  batch_size: 128
+  lr: 0.1             # SGD + cosine schedule
+  momentum: 0.9
+  weight_decay: 5.0e-4
+  label_smoothing: 0.0
+  num_workers: 4
+  threads: 0          # 0 = let PyTorch decide
+
+device: cpu           # cpu | xpu (Intel Arc, needs the XPU build of torch)

@@ -1,0 +1,21 @@
+tinyml_fw.elf  :
+section                size         addr
+.text                126576   1073741824
+.rodata              419488   1073868400
+.data                     4   1074287888
+.bss                 180868   1074287904
+.heap                 65536   1074468784
+.stack                65536   1074534320
+.riscv.attributes        67            0
+.debug_line          485945            0
+.debug_line_str       13836            0
+.debug_info         5573870            0
+.debug_abbrev        139923            0
+.debug_aranges         6904            0
+.debug_str          1093279            0
+.debug_loclists      615878            0
+.debug_rnglists       74763            0
+.debug_frame          28692            0
+Total               8891165
+
+

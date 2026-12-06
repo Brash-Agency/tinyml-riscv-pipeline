@@ -1,0 +1,21 @@
+:name: tinyml-riscv-pipeline
+:description: ResNet-8 INT8 TFLM firmware on Renode's LiteX/VexRiscv platform
+
+$elf?=@firmware/build/tinyml_fw.elf
+$log?=@results/sim_uart.log
+
+mach create "vexriscv"
+machine LoadPlatformDescription @platforms/cpus/litex_vexriscv.repl
+
+# 100 MIPS = one instruction per cycle at the assumed 100 MHz clock.
+cpu PerformanceInMips 100
+# Don't burn host time while the core sleeps in wfi.
+emulation SetAdvanceImmediately true
+
+sysbus LoadELF $elf
+uart CreateFileBackend $log true
+
+# Quit when the firmware prints its sentinel line.
+uart AddLineHook "~~~DONE~~~" "monitor.Parse('quit')"
+
+start
