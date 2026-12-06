@@ -76,3 +76,18 @@ Checks built into the pipeline:
 - Quantization-aware training and structured channel pruning, re-measured on target.
 - Cycle-accurate numbers from a Verilator VexRiscv model.
 - Optimized INT8 conv kernels, then a custom SIMD multiply-accumulate instruction on VexRiscv (convolutions are about 96% of cycles).
+
+## Credits
+
+This project uses the following datasets, models and tools. Thanks to their authors.
+
+- **CIFAR-10** dataset: A. Krizhevsky, *Learning Multiple Layers of Features from Tiny Images*, University of Toronto, 2009. <https://www.cs.toronto.edu/~kriz/cifar.html>
+- **ResNet-8** layout: follows the image-classification reference model of [MLPerf Tiny](https://github.com/mlcommons/tiny) (Apache 2.0); C. Banbury et al., *MLPerf Tiny Benchmark*, NeurIPS Datasets and Benchmarks, 2021. ResNet: K. He et al., *Deep Residual Learning for Image Recognition*, CVPR 2016. The weights here are trained from scratch.
+- [PyTorch](https://github.com/pytorch/pytorch) and torchvision (BSD-3-Clause) for training, TensorFlow (Apache 2.0) for INT8 conversion.
+- [TensorFlow Lite Micro](https://github.com/tensorflow/tflite-micro) (Apache 2.0), and the [eyalroz/printf](https://github.com/eyalroz/printf) library it fetches (MIT). Both are downloaded by `scripts/setup_tools.ps1` and are not stored in this repository.
+- [Renode](https://github.com/renode/renode) (MIT) and its `litex_vexriscv` platform, which models [VexRiscv](https://github.com/SpinalHDL/VexRiscv) (MIT) in a [LiteX](https://github.com/enjoy-digital/litex) SoC (BSD-2-Clause).
+- [xPack RISC-V GCC](https://github.com/xpack-dev-tools/riscv-none-elf-gcc-xpack) toolchain.
+
+## License
+
+MIT
